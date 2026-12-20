@@ -80,3 +80,19 @@ def test_homematic_suggestions_by_serial():
 def test_name_suggestion_uses_id_words():
     candidates = {"input_boolean.rollladen_urlaub": "Rollladen Urlaub", "input_boolean.gaeste": "Gäste"}
     assert suggest("Urlaub", candidates, "javascript.0.eigene_datenpunkte.Rollade_Urlaub") == "input_boolean.rollladen_urlaub"
+
+
+def test_replacement_contact_by_room():
+    hm = "{('homematicip_local', 'X@ccu2-HmIP-RF')}"
+    entities = [
+        {"entity_id": "binary_sensor.buro_fenster_buro", "device_class": "window", "identifiers": hm},
+        {"entity_id": "binary_sensor.buro_terrassentur_fensterzustand", "device_class": "window", "identifiers": hm},
+        {"entity_id": "binary_sensor.flur_haustur", "device_class": "window", "identifiers": hm},
+        {"entity_id": "binary_sensor.kinderzimmer_tur", "device_class": "door", "identifiers": "{('matter', '1')}"},
+        {"entity_id": "binary_sensor.kinderzimmer_balkontur_griff", "device_class": "window", "identifiers": hm},
+    ]
+    from engine.iobroker_import import suggest_replacement_contact as s
+    used = {"binary_sensor.buro_fenster_buro"}
+    assert s("Fenster/Tür Rollade Büro Tür:4.LEVEL", entities, used) == "binary_sensor.buro_terrassentur_fensterzustand"
+    assert s("Fenster/Tür Rollade Kinderzimmer:4.LEVEL", entities, used) == "binary_sensor.kinderzimmer_balkontur_griff"
+    assert s("Fenster/Tür Rollade Bad", entities, used) is None

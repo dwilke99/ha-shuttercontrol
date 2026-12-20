@@ -21,7 +21,9 @@ Helligkeit, Alarme und Handbetrieb. Die Konfiguration des Adapters lässt sich d
    Automatik-Auslöser, Alarme) wird einer Entität zugeordnet. Für Homematic-Geräte
    (`hm-rpc.*`) wird die Entität über die Seriennummer vorgeschlagen (Integration
    *Homematic(IP) Local*). Ein Fenstergriff (0/1/2) bekommt den Sensor mit
-   `closed`/`tilted`/`open`, ein Kontakt den `binary_sensor`.
+   `closed`/`tilted`/`open`, ein Kontakt den `binary_sensor`. Gibt es das ioBroker-Gerät in
+   Home Assistant nicht mehr (ersetzt), wird ein noch freier Homematic-Kontakt desselben Raums
+   vorgeschlagen.
 4. Danach Feiertag/schulfrei-Entitäten wählen (ersetzt die Adapter *feiertage* und *schoolfree*;
    jede Entität, die „an“ ist, zählt) und den **Probelauf** eingeschaltet lassen.
 

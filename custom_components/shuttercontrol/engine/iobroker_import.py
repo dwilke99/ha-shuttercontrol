@@ -177,3 +177,41 @@ def suggest_homematic(object_id: str, entities: list[dict[str, Any]]) -> str | N
         ]
         return pick(plain or found)
     return None
+
+
+_UMLAUTS = str.maketrans({"ä": "a", "ö": "o", "ü": "u", "ß": "ss"})
+_NOISE = {"rollade", "rollladen", "rolladen", "level", "state"}
+
+
+def _tokens(text: str) -> set[str]:
+    words = re.split(r"[^a-z0-9]+", text.lower().translate(_UMLAUTS))
+    return {w for w in words if len(w) > 2 and w not in _NOISE}
+
+
+def suggest_replacement_contact(label: str, entities: list[dict[str, Any]], used: set[str]) -> str | None:
+    """A Homematic window contact for a contact whose ioBroker device is not in Home Assistant.
+
+    Devices are often replaced when moving (e.g. a contact by a window handle). Candidates are
+    Homematic window contacts that no other id uses; the one sharing the most words of the
+    shutter's name (room, "tür") with its entity id wins. A tie gives no suggestion.
+    """
+    if label.lower().startswith("fenster/tür "):
+        label = label[len("fenster/tür "):]
+    words = _tokens(label)
+    scores: dict[str, int] = {}
+    for e in entities:
+        eid = str(e["entity_id"])
+        if eid in used or not eid.startswith("binary_sensor."):
+            continue
+        if "homematic" not in str(e.get("identifiers", "")).lower():
+            continue
+        if e.get("device_class") not in ("window", "door", "opening"):
+            continue
+        score = sum(1 for w in words if w in eid)
+        if score:
+            scores[eid] = score
+    if not scores:
+        return None
+    best = max(scores.values())
+    winners = [eid for eid, score in scores.items() if score == best]
+    return winners[0] if len(winners) == 1 else None

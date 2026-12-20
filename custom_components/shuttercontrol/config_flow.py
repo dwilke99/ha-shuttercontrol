@@ -12,7 +12,10 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er, 
 
 from .const import CONF_CONFIG, DOMAIN
 from .engine.defaults import EXTRA_GLOBAL_DEFAULTS
-from .engine.iobroker_import import ImportError_, apply_mapping, foreign_ids, parse_export, suggest, suggest_homematic
+from .engine.iobroker_import import (
+    ImportError_, apply_mapping, foreign_ids, parse_export, suggest, suggest_homematic,
+    suggest_replacement_contact,
+)
 
 DOMAINS_BY_KIND = {
     "cover": ["cover"],
@@ -66,12 +69,23 @@ class _MappingMixin:
     def _mapping_schema(self) -> vol.Schema:
         fields: dict[Any, Any] = {}
         devices = self._device_entities()
+        guesses: dict[str, str | None] = {}
         for item in self._ids:
             if item["id"].startswith("hm-rpc."):
-                # same device or nothing: a guess by name picks wrong sensors too easily
-                guess = suggest_homematic(item["id"], devices)
+                # same device only: a guess by name picks wrong sensors too easily
+                guesses[item["id"]] = suggest_homematic(item["id"], devices)
             else:
-                guess = suggest(item["label"], self._candidates(item["kind"]), item["id"])
+                guesses[item["id"]] = suggest(item["label"], self._candidates(item["kind"]), item["id"])
+        used = {g for g in guesses.values() if g}
+        for item in self._ids:
+            if item["kind"] == "window" and not guesses[item["id"]]:
+                # the device was replaced: an unused Homematic contact of the same room
+                guess = suggest_replacement_contact(item["label"], devices, used)
+                if guess:
+                    used.add(guess)
+                    guesses[item["id"]] = guess
+        for item in self._ids:
+            guess = guesses[item["id"]]
             key = vol.Optional(item["id"], description={"suggested_value": guess} if guess else None)
             fields[key] = selector.EntitySelector(
                 selector.EntitySelectorConfig(domain=DOMAINS_BY_KIND[item["kind"]])
