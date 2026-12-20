@@ -12,9 +12,14 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er, 
 
 from .const import CONF_CONFIG, DOMAIN
 from .engine.defaults import EXTRA_GLOBAL_DEFAULTS
+from .engine.holidays import describe, holiday_candidates
 from .engine.iobroker_import import (
     ImportError_, apply_mapping, foreign_ids, parse_export, suggest, suggest_homematic,
     suggest_replacement_contact,
+)
+from .settings import (
+    ALARM_FIELDS, BRIGHTNESS_FIELDS, FLAG_DOMAINS, GENERAL_FIELDS, area_fields, global_schema, read_input,
+    read_shutter, shutter_schema,
 )
 
 DOMAINS_BY_KIND = {
@@ -23,7 +28,7 @@ DOMAINS_BY_KIND = {
     "sensor": ["sensor", "input_number"],
     "global": ["binary_sensor", "input_boolean", "switch", "sensor", "calendar", "input_number"],
 }
-FLAG_DOMAINS = ["binary_sensor", "input_boolean", "switch", "calendar", "sensor"]
+NEW_SHUTTER = "__new__"
 
 
 def _import_schema() -> vol.Schema:
@@ -95,35 +100,60 @@ class _MappingMixin:
     def _mapping_list(self) -> str:
         return "\n".join(f"- `{item['id']}`: {item['label']}" for item in self._ids) or "-"
 
-    @staticmethod
-    def _extras_schema(defaults: dict[str, Any]) -> vol.Schema:
+    def _holiday_candidates(self) -> dict[str, list[dict[str, Any]]]:
+        hass = self.hass  # type: ignore[attr-defined]
+        ent_reg = er.async_get(hass)
+        entities = []
+        for state in hass.states.async_all(list(FLAG_DOMAINS)):
+            entry = ent_reg.async_get(state.entity_id)
+            entities.append(
+                {
+                    "entity_id": state.entity_id,
+                    "name": str(state.attributes.get("friendly_name") or state.entity_id),
+                    "platform": entry.platform if entry else None,
+                }
+            )
+        return holiday_candidates(entities)
+
+    def _extras_form(self, defaults: dict[str, Any]) -> tuple[vol.Schema, dict[str, str]]:
+        """Form for holidays, school holidays and the dry run, with fitting entities suggested."""
+        found = self._holiday_candidates()
+        values = dict(defaults)
+        # nothing chosen yet: suggest the best candidate
+        for prefix, kind in (("publicHoliday", "public"), ("schoolfree", "school")):
+            if not values.get(f"{prefix}TodayEntity") and found[kind]:
+                values[f"{prefix}TodayEntity"] = found[kind][0]["entity_id"]
+                values[f"{prefix}Inverted"] = found[kind][0]["inverted"]
+
         def entity(key: str) -> Any:
-            value = defaults.get(key) or None
+            value = values.get(key) or None
             return vol.Optional(key, description={"suggested_value": value} if value else None)
 
-        return vol.Schema(
+        picker = selector.EntitySelector(selector.EntitySelectorConfig(domain=list(FLAG_DOMAINS)))
+        schema = vol.Schema(
             {
-                entity("publicHolidayTodayEntity"): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain=FLAG_DOMAINS)
-                ),
-                entity("publicHolidayTomorrowEntity"): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain=FLAG_DOMAINS)
-                ),
-                entity("schoolfreeTodayEntity"): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain=FLAG_DOMAINS)
-                ),
-                entity("schoolfreeTomorrowEntity"): selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain=FLAG_DOMAINS)
-                ),
-                vol.Optional("dryRun", default=bool(defaults.get("dryRun", True))): selector.BooleanSelector(),
+                entity("publicHolidayTodayEntity"): picker,
+                entity("publicHolidayTomorrowEntity"): picker,
+                vol.Optional("publicHolidayInverted", default=bool(values.get("publicHolidayInverted", False))):
+                    selector.BooleanSelector(),
+                entity("schoolfreeTodayEntity"): picker,
+                entity("schoolfreeTomorrowEntity"): picker,
+                vol.Optional("schoolfreeInverted", default=bool(values.get("schoolfreeInverted", False))):
+                    selector.BooleanSelector(),
+                vol.Optional("dryRun", default=bool(values.get("dryRun", True))): selector.BooleanSelector(),
             }
         )
+        placeholders = {
+            "feiertage": describe(found["public"], "- keine gefunden / none found"),
+            "ferien": describe(found["school"], "- keine gefunden / none found"),
+        }
+        return schema, placeholders
 
     @staticmethod
     def _apply_extras(config: dict[str, Any], user_input: dict[str, Any]) -> dict[str, Any]:
         result = dict(config)
-        for key in EXTRA_GLOBAL_DEFAULTS:
-            if key == "dryRun":
+        for key, default in EXTRA_GLOBAL_DEFAULTS.items():
+            if isinstance(default, bool):
                 result[key] = bool(user_input.get(key, False))
             else:
                 result[key] = user_input.get(key) or ""
@@ -141,6 +171,7 @@ class ShutterControlConfigFlow(_MappingMixin, ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._config = {}
         self._ids = []
+        self._shutter_index: int | None = None
         self._mapping: dict[str, str] = {}
 
     @staticmethod
@@ -188,7 +219,8 @@ class ShutterControlConfigFlow(_MappingMixin, ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             config = self._apply_extras(self._config, user_input)
             return self.async_create_entry(title="Shuttercontrol", data={CONF_CONFIG: config})
-        return self.async_show_form(step_id="extras", data_schema=self._extras_schema({"dryRun": True}))
+        schema, placeholders = self._extras_form({"dryRun": True})
+        return self.async_show_form(step_id="extras", data_schema=schema, description_placeholders=placeholders)
 
 
 class ShutterControlOptionsFlow(_MappingMixin, OptionsFlow):
@@ -197,6 +229,7 @@ class ShutterControlOptionsFlow(_MappingMixin, OptionsFlow):
     def __init__(self) -> None:
         self._config = {}
         self._ids = []
+        self._shutter_index: int | None = None
 
     @property
     def _current(self) -> dict[str, Any]:
@@ -208,7 +241,95 @@ class ShutterControlOptionsFlow(_MappingMixin, OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_show_menu(
-            step_id="init", menu_options=["global_settings", "shutters", "extras", "import_export"]
+            step_id="init",
+            menu_options=[
+                "shutters", "area_living", "area_sleep", "area_children", "general", "brightness", "alarms",
+                "extras", "expert",
+            ],
+        )
+
+    async def async_step_expert(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(
+            step_id="expert", menu_options=["global_settings", "shutters_json", "import_export"]
+        )
+
+    async def _global_form(self, step_id: str, fields: list[Any], user_input: dict[str, Any] | None) -> ConfigFlowResult:
+        """One page of the global settings."""
+        current = self._current
+        if user_input is not None:
+            current.update(read_input(fields, user_input))
+            return self._save(current)
+        return self.async_show_form(step_id=step_id, data_schema=global_schema(fields, current))
+
+    async def async_step_area_living(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._global_form("area_living", area_fields("living"), user_input)
+
+    async def async_step_area_sleep(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._global_form("area_sleep", area_fields("sleep"), user_input)
+
+    async def async_step_area_children(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._global_form("area_children", area_fields("children"), user_input)
+
+    async def async_step_general(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._global_form("general", GENERAL_FIELDS, user_input)
+
+    async def async_step_brightness(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._global_form("brightness", BRIGHTNESS_FIELDS, user_input)
+
+    async def async_step_alarms(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._global_form("alarms", ALARM_FIELDS, user_input)
+
+    async def async_step_shutters(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Choose the shutter to edit."""
+        events = self._current.get("events", [])
+        if user_input is not None:
+            self._shutter_index = None if user_input["shutter"] == NEW_SHUTTER else int(user_input["shutter"])
+            return await self.async_step_shutter()
+        options = [
+            selector.SelectOptionDict(
+                value=str(index),
+                label=str(row.get("shutterName") or row.get("name") or index)
+                + ("" if row.get("enabled", True) else " (deaktiviert)"),
+            )
+            for index, row in enumerate(events)
+        ]
+        options.append(selector.SelectOptionDict(value=NEW_SHUTTER, label="+ Neuer Rollladen"))
+        return self.async_show_form(
+            step_id="shutters",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("shutter", default=options[0]["value"]): selector.SelectSelector(
+                        selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.LIST)
+                    )
+                }
+            ),
+        )
+
+    async def async_step_shutter(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Edit one shutter."""
+        current = self._current
+        events = current.setdefault("events", [])
+        index = self._shutter_index
+        row = events[index] if index is not None and index < len(events) else {}
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get("delete") and index is not None:
+                del events[index]
+                return self._save(current)
+            if not user_input.get("name"):
+                errors["name"] = "cover_required"
+            else:
+                new_row = read_shutter(user_input, row)
+                if index is None:
+                    events.append(new_row)
+                else:
+                    events[index] = new_row
+                return self._save(current)
+        return self.async_show_form(
+            step_id="shutter",
+            data_schema=shutter_schema(row, is_new=index is None),
+            errors=errors,
+            description_placeholders={"name": str(row.get("shutterName") or row.get("name") or "Neuer Rollladen")},
         )
 
     async def async_step_global_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -225,30 +346,27 @@ class ShutterControlOptionsFlow(_MappingMixin, OptionsFlow):
             ),
         )
 
-    async def async_step_shutters(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_shutters_json(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         current = self._current
+        schema = vol.Schema(
+            {vol.Required("events", default=current.get("events", [])): selector.ObjectSelector()}
+        )
         if user_input is not None:
             events = user_input.get("events") or []
             if not isinstance(events, list):
                 return self.async_show_form(
-                    step_id="shutters",
-                    data_schema=vol.Schema({vol.Required("events", default=current.get("events", [])): selector.ObjectSelector()}),
-                    errors={"events": "not_a_list"},
+                    step_id="shutters_json", data_schema=schema, errors={"events": "not_a_list"}
                 )
             current["events"] = events
             return self._save(current)
-        return self.async_show_form(
-            step_id="shutters",
-            data_schema=vol.Schema(
-                {vol.Required("events", default=current.get("events", [])): selector.ObjectSelector()}
-            ),
-        )
+        return self.async_show_form(step_id="shutters_json", data_schema=schema)
 
     async def async_step_extras(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         current = self._current
         if user_input is not None:
             return self._save(self._apply_extras(current, user_input))
-        return self.async_show_form(step_id="extras", data_schema=self._extras_schema(current))
+        schema, placeholders = self._extras_form(current)
+        return self.async_show_form(step_id="extras", data_schema=schema, description_placeholders=placeholders)
 
     async def async_step_import_export(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}

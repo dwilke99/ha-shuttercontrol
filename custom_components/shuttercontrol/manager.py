@@ -10,7 +10,9 @@ from typing import Any
 from astral import SunDirection
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_call_later,
@@ -24,6 +26,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_CONFIG, DOMAIN, SIGNAL_UPDATE, STORAGE_VERSION
 from .engine import Engine, normalize_value
+from .engine.engine import TOMORROW_PREFIX
 from .engine.timecalc import SunTimes, hhmm
 
 _LOGGER = logging.getLogger(__name__)
@@ -37,6 +40,8 @@ class HomeAssistantPlatform:
         self.manager = manager
         self._daily: dict[str, CALLBACK_TYPE] = {}
         self._later: dict[str, CALLBACK_TYPE] = {}
+        # tomorrow's state of the holiday entities, see ShutterControlManager._refresh_tomorrow
+        self.tomorrow: dict[str, str | None] = {}
 
     def now(self) -> datetime:
         return dt_util.now()
@@ -61,6 +66,8 @@ class HomeAssistantPlatform:
         return state.last_updated if state else None
 
     def value(self, entity_id: str) -> str | None:
+        if entity_id and entity_id.startswith(TOMORROW_PREFIX):
+            return self.tomorrow.get(entity_id[len(TOMORROW_PREFIX):])
         state = self.hass.states.get(entity_id) if entity_id else None
         return normalize_value(state.state) if state else None
 
@@ -177,7 +184,19 @@ class ShutterControlManager:
 
     async def async_start(self) -> None:
         restored = await self._store.async_load() or {}
+        await self._refresh_tomorrow()
         await self.engine.start(restored)
+        self._unsubs.append(
+            async_track_time_interval(self.hass, self._tomorrow_tick, timedelta(minutes=30))
+        )
+        self._unsubs.append(
+            async_track_time_change(self.hass, self._tomorrow_tick, hour=0, minute=0, second=30)
+        )
+        if not self.hass.is_running:
+            # calendars and workday sensors may not be loaded yet
+            self.entry.async_on_unload(
+                self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, self._tomorrow_tick)
+            )
         watch = self.engine.entities_to_watch()
         if watch["covers"]:
             self._unsubs.append(
@@ -205,6 +224,50 @@ class ShutterControlManager:
         self._unsubs.clear()
         self.platform.unload()
         await self._store.async_save(self.engine.state_dump())
+
+    async def _tomorrow_state(self, entity_id: str) -> str | None:
+        """Is the holiday entity on tomorrow? Known for calendars and workday sensors."""
+        tomorrow = dt_util.start_of_local_day() + timedelta(days=1)
+        try:
+            if entity_id.startswith("calendar."):
+                response = await self.hass.services.async_call(
+                    "calendar", "get_events",
+                    {"entity_id": entity_id, "start_date_time": tomorrow.isoformat(),
+                     "end_date_time": (tomorrow + timedelta(days=1) - timedelta(seconds=1)).isoformat()},
+                    blocking=True, return_response=True,
+                )
+                events = (response or {}).get(entity_id, {}).get("events")
+                return None if events is None else ("true" if events else "false")
+            entry = er.async_get(self.hass).async_get(entity_id)
+            if entry is not None and entry.platform == "workday":
+                response = await self.hass.services.async_call(
+                    "workday", "check_date",
+                    {"entity_id": entity_id, "check_date": tomorrow.date().isoformat()},
+                    blocking=True, return_response=True,
+                )
+                workday = (response or {}).get(entity_id, {}).get("workday")
+                return None if workday is None else ("true" if workday else "false")
+        except Exception as err:  # noqa: BLE001 - the entity may not be ready yet
+            _LOGGER.debug("No state for tomorrow from %s: %s", entity_id, err)
+        return None
+
+    async def _refresh_tomorrow(self) -> bool:
+        """Read tomorrow's holiday states; True when one changed."""
+        changed = False
+        for entity_id in set(self.engine.holiday_entities().values()):
+            value = await self._tomorrow_state(entity_id)
+            if self.platform.tomorrow.get(entity_id) != value:
+                self.platform.tomorrow[entity_id] = value
+                changed = True
+        return changed
+
+    @callback
+    def _tomorrow_tick(self, _now: Any = None) -> None:
+        async def refresh() -> None:
+            if await self._refresh_tomorrow():
+                await self.engine.holidays_changed()
+
+        self.platform.spawn(refresh())
 
     @callback
     def notify(self) -> None:

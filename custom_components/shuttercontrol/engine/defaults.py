@@ -179,6 +179,9 @@ EXTRA_GLOBAL_DEFAULTS: dict[str, Any] = {
     "publicHolidayTomorrowEntity": "",
     "schoolfreeTodayEntity": "",
     "schoolfreeTomorrowEntity": "",
+    # True when the entity is on on normal days (e.g. a workday sensor)
+    "publicHolidayInverted": False,
+    "schoolfreeInverted": False,
     "dryRun": False,
 }
 

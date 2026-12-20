@@ -11,7 +11,7 @@
       },
       "import_export": {
         "title": "ioBroker-Konfiguration importieren",
-        "description": "Füge den Inhalt der Datei system.adapter.shuttercontrol.0.json ein (ioBroker Admin → Instanzen → shuttercontrol → Objekt exportieren, oder der Export aus den Adaptereinstellungen). {error}",
+        "description": "Füge den Inhalt der Datei system.adapter.shuttercontrol.0.json ein (ioBroker Admin → Objekte → Objekt exportieren, oder der Export aus den Adaptereinstellungen). {error}",
         "data": {
           "export": "Export (JSON)"
         }
@@ -22,19 +22,22 @@
       },
       "extras": {
         "title": "Feiertage, Schulferien, Probelauf",
-        "description": "Entitäten, die an Feiertagen bzw. schulfreien Tagen „an“ sind (z. B. ein Workday-Sensor invertiert oder ein Kalender). Leer lassen, wenn nicht genutzt. Der Probelauf ist für den Parallelbetrieb mit ioBroker oder den bisherigen Automationen gedacht.",
+        "description": "Wähle Entitäten, die an Feiertagen bzw. in den Schulferien „an“ sind. An solchen Tagen gelten die Wochenendzeiten (Schulferien nur für Bereiche, bei denen das eingeschaltet ist).\n\nIst „morgen“ leer, wird der nächste Tag bei einem Kalender aus dessen Terminen und bei einem Workday-Sensor über dessen Datumsprüfung gelesen.\n\n**Passende Entitäten für Feiertage:**\n{feiertage}\n\n**Passende Entitäten für Schulferien:**\n{ferien}\n\nFür Schulferien eignet sich ein Kalender, z. B. die Integration „Remote-Kalender“ mit einer Ferien-ICS-Adresse deines Bundeslands.",
         "data": {
           "publicHolidayTodayEntity": "Feiertag heute",
-          "publicHolidayTomorrowEntity": "Feiertag morgen",
-          "schoolfreeTodayEntity": "Schulfrei heute",
-          "schoolfreeTomorrowEntity": "Schulfrei morgen",
+          "publicHolidayTomorrowEntity": "Feiertag morgen (optional)",
+          "publicHolidayInverted": "Umgekehrt: die Entität ist an normalen Tagen an (Workday-Sensor)",
+          "schoolfreeTodayEntity": "Schulferien heute",
+          "schoolfreeTomorrowEntity": "Schulferien morgen (optional)",
+          "schoolfreeInverted": "Umgekehrt: die Entität ist an Schultagen an",
           "dryRun": "Probelauf: nur protokollieren, keine Rollläden fahren"
         }
       }
     },
     "error": {
       "invalid_export": "Das ist keine gültige shuttercontrol-Konfiguration.",
-      "not_a_list": "Die Rollläden müssen eine Liste sein."
+      "not_a_list": "Die Rollläden müssen eine Liste sein.",
+      "cover_required": "Bitte einen Rollladen wählen."
     },
     "abort": {
       "already_configured": "Shuttercontrol ist bereits eingerichtet."
@@ -42,43 +45,236 @@
   },
   "options": {
     "step": {
-      "init": {
-        "title": "Shuttercontrol",
-        "menu_options": {
-          "global_settings": "Allgemeine Einstellungen (Zeiten, Astro, Helligkeit, Alarme)",
-          "shutters": "Rollläden",
-          "extras": "Feiertage, Schulferien, Probelauf",
-          "import_export": "Erneut aus ioBroker importieren"
+      "area_living": {
+        "title": "Zeiten Wohnbereich",
+        "description": "Gilt für Rollläden, die mit diesem Bereich hoch- oder runterfahren. Hochgefahren wird zur Astrozeit, aber nicht vor der frühesten und nicht nach der spätesten Zeit. Runtergefahren wird zur Astrozeit, spätestens zur eingestellten Zeit.",
+        "data": {
+          "livingAutomatic": "Art der Zeitsteuerung",
+          "W_shutterUpLivingMin": "Werktag: frühestens hoch",
+          "W_shutterUpLivingMax": "Werktag: spätestens hoch",
+          "W_shutterDownLiving": "Werktag: spätestens runter",
+          "WE_shutterUpLivingMin": "Wochenende/Feiertag: frühestens hoch",
+          "WE_shutterUpLivingMax": "Wochenende/Feiertag: spätestens hoch",
+          "WE_shutterDownLiving": "Wochenende/Feiertag: spätestens runter",
+          "driveDelayUpLiving": "Pause zwischen zwei Rollläden",
+          "triggerAutoLiving": "Schalter für „Wohnbereich (Automatik)“",
+          "schoolfreeLivingArea": "In den Schulferien Wochenendzeiten nutzen"
         }
       },
-      "global_settings": {
-        "title": "Allgemeine Einstellungen",
-        "description": "Die Schlüssel entsprechen den Einstellungen des ioBroker-Adapters (siehe README).",
+      "area_sleep": {
+        "title": "Zeiten Schlafbereich",
+        "description": "Gilt für Rollläden, die mit diesem Bereich hoch- oder runterfahren. Hochgefahren wird zur Astrozeit, aber nicht vor der frühesten und nicht nach der spätesten Zeit. Runtergefahren wird zur Astrozeit, spätestens zur eingestellten Zeit.",
         "data": {
-          "settings": "Einstellungen"
+          "sleepAutomatic": "Art der Zeitsteuerung",
+          "W_shutterUpSleepMin": "Werktag: frühestens hoch",
+          "W_shutterUpSleepMax": "Werktag: spätestens hoch",
+          "W_shutterDownSleep": "Werktag: spätestens runter",
+          "WE_shutterUpSleepMin": "Wochenende/Feiertag: frühestens hoch",
+          "WE_shutterUpSleepMax": "Wochenende/Feiertag: spätestens hoch",
+          "WE_shutterDownSleep": "Wochenende/Feiertag: spätestens runter",
+          "driveDelayUpSleep": "Pause zwischen zwei Rollläden",
+          "triggerAutoSleep": "Schalter für „Schlafbereich (Automatik)“",
+          "schoolfreeSleepArea": "In den Schulferien Wochenendzeiten nutzen"
+        }
+      },
+      "area_children": {
+        "title": "Zeiten Kinderbereich",
+        "description": "Gilt für Rollläden, die mit diesem Bereich hoch- oder runterfahren. Hochgefahren wird zur Astrozeit, aber nicht vor der frühesten und nicht nach der spätesten Zeit. Runtergefahren wird zur Astrozeit, spätestens zur eingestellten Zeit.",
+        "data": {
+          "childrenAutomatic": "Art der Zeitsteuerung",
+          "W_shutterUpChildrenMin": "Werktag: frühestens hoch",
+          "W_shutterUpChildrenMax": "Werktag: spätestens hoch",
+          "W_shutterDownChildren": "Werktag: spätestens runter",
+          "WE_shutterUpChildrenMin": "Wochenende/Feiertag: frühestens hoch",
+          "WE_shutterUpChildrenMax": "Wochenende/Feiertag: spätestens hoch",
+          "WE_shutterDownChildren": "Wochenende/Feiertag: spätestens runter",
+          "driveDelayUpChildren": "Pause zwischen zwei Rollläden",
+          "triggerAutoChildren": "Schalter für „Kinderbereich (Automatik)“",
+          "schoolfreeChildrenArea": "In den Schulferien Wochenendzeiten nutzen"
+        }
+      },
+      "general": {
+        "title": "Astro und Allgemeines",
+        "data": {
+          "astroDelayUp": "Verzögerung nach Sonnenaufgang / Ende goldene Stunde",
+          "astroDelayDown": "Verzögerung nach Sonnenuntergang / goldener Stunde",
+          "driveDelayUpAstro": "Pause zwischen zwei Rollläden bei Astro-Fahrten",
+          "sunProtEndElevation": "Sonnenschutz beenden unter Sonnenhöhe",
+          "betweenPositionTime": "Zeit, zu der aus der Zwischenposition ganz geschlossen wird",
+          "LateAllDown": "Abends alle Rollläden zusätzlich spät schließen",
+          "LateAllDownTime": "Zeit für das späte Schließen",
+          "SummerStart": "Sommer beginnt (TT.MM.)",
+          "SummerEnd": "Sommer endet (TT.MM.)",
+          "XMasStart": "Weihnachtszeit beginnt (TT.MM.)",
+          "XMasEnd": "Weihnachtszeit endet (TT.MM.)",
+          "noGoTime": "Sperrzeit nach einer Fahrt, in der nicht automatisch hochgefahren wird",
+          "satIsWeek": "Samstag zählt als Werktag",
+          "HolidayDP": "Schalter Urlaub (Wochenendzeiten an allen Tagen)",
+          "schoolfreeDP": "Schalter Schulfrei",
+          "currentShutterState": "Handbetrieb erst nach einer Wartezeit prüfen",
+          "currentShutterStateTime": "Wartezeit (Laufzeit des Rollladens)",
+          "shutterStateRound": "Positionen runden auf",
+          "blockManuMode": "Handbetrieb nicht sperren, wenn die Position einer Automatikhöhe entspricht"
+        }
+      },
+      "brightness": {
+        "title": "Helligkeit",
+        "description": "Für Rollläden, die mit dem Helligkeitssensor hoch- oder runterfahren.",
+        "data": {
+          "lightsensorUpDown": "Helligkeitssensor",
+          "lightsensorDown": "Schließen unter",
+          "lightsensorDownTime": "Schließen frühestens ab",
+          "lightsensorUp": "Öffnen über",
+          "lightsensorUpTime": "Öffnen frühestens ab"
+        }
+      },
+      "alarms": {
+        "title": "Alarme",
+        "description": "Ist die Entität an, fahren die Rollläden, bei denen der Alarm eingeschaltet ist, auf die Höhe.",
+        "data": {
+          "alarmWind1": "Alarm Wind 1: Entität",
+          "alarmWind1Level": "Alarm Wind 1: Höhe",
+          "alarmWind2": "Alarm Wind 2: Entität",
+          "alarmWind2Level": "Alarm Wind 2: Höhe",
+          "alarmRain": "Alarm Regen: Entität",
+          "alarmRainLevel": "Alarm Regen: Höhe",
+          "alarmFrost": "Alarm Frost: Entität",
+          "alarmFrostLevel": "Alarm Frost: Höhe",
+          "alarmFire": "Alarm Feuer: Entität",
+          "alarmFireLevel": "Alarm Feuer: Höhe"
         }
       },
       "shutters": {
         "title": "Rollläden",
+        "data": {
+          "shutter": "Rollladen bearbeiten"
+        }
+      },
+      "shutter": {
+        "title": "{name}",
+        "description": "Höhen wie in Home Assistant: 0 % = zu, 100 % = offen.",
+        "data": {
+          "shutterName": "Name",
+          "name": "Rollladen",
+          "enabled": "Aktiv",
+          "typeUp": "Hochfahren mit",
+          "typeDown": "Runterfahren mit",
+          "heightUp": "Höhe offen",
+          "heightDown": "Höhe geschlossen",
+          "delete": "Diesen Rollladen löschen"
+        },
+        "sections": {
+          "window": {
+            "name": "Fenster / Tür",
+            "data": {
+              "triggerID": "Fenster- oder Türkontakt",
+              "triggerState": "Zustand geschlossen",
+              "triggerStateTilted": "Zustand gekippt",
+              "triggerDrive": "Höhe bei offenem Fenster",
+              "triggerDriveTildet": "Höhe bei gekipptem Fenster",
+              "triggerChange": "Beim Öffnen/Schließen des Fensters fahren",
+              "autoDrive": "Automatikfahrten bei offenem Fenster",
+              "driveAfterClose": "Verpasste Fahrt nach dem Schließen nachholen",
+              "useOpenWindowLevel": "Nach dem Schließen bei offenem Fenster auf Lüftungshöhe",
+              "trigDelyUp": "Verzögerung beim Öffnen",
+              "trigDelyDown": "Verzögerung beim Schließen"
+            }
+          },
+          "sun": {
+            "name": "Sonnenschutz",
+            "data": {
+              "type": "Art des Sonnenschutzes",
+              "heightDownSun": "Höhe im Sonnenschutz",
+              "direction": "Himmelsrichtung des Fensters",
+              "directionRange": "Bereich links und rechts davon",
+              "tempSensor": "Innentemperatur",
+              "tempInside": "Sonnenschutz ab Innentemperatur",
+              "hysteresisInside": "Hysterese innen",
+              "outsideTempSensor": "Außentemperatur",
+              "tempOutside": "Sonnenschutz ab Außentemperatur",
+              "hysteresisOutside": "Hysterese außen",
+              "lightSensor": "Lichtsensor",
+              "valueLight": "Sonnenschutz ab Helligkeit",
+              "hysteresisLight": "Hysterese Helligkeit",
+              "sunProtectEndDely": "Verzögerung beim Beenden (Helligkeit)",
+              "KeepSunProtect": "Sonnenschutz bis zum Abend halten",
+              "heatProtection": "Hitzeschutz: ganz schließen",
+              "tempHeatProtection": "Hitzeschutz ab Außentemperatur"
+            }
+          },
+          "extras": {
+            "name": "Weitere Einstellungen",
+            "data": {
+              "betweenPosition": "Abends erst in die Zwischenposition",
+              "betweenPositionLevel": "Höhe der Zwischenposition",
+              "LateDown": "Am späten Schließen teilnehmen",
+              "inSummerNotDown": "Im Sommer nicht schließen",
+              "useXmasLevel": "Weihnachtshöhe nutzen",
+              "XmasLevel": "Weihnachtshöhe",
+              "elevation": "Sonnenhöhe für „Runterfahren mit Sonnenhöhe“",
+              "lightValueDown": "Eigene Helligkeit zum Schließen",
+              "lightValueUp": "Eigene Helligkeit zum Öffnen",
+              "enableAlarmWind1": "Alarm Wind 1",
+              "enableAlarmWind2": "Alarm Wind 2",
+              "enableAlarmRain": "Alarm Regen",
+              "enableAlarmFrost": "Alarm Frost",
+              "enableAlarmFire": "Alarm Feuer"
+            }
+          }
+        }
+      },
+      "expert": {
+        "title": "Experte",
+        "menu_options": {
+          "global_settings": "Allgemeine Einstellungen als Text",
+          "shutters_json": "Rollläden als Text",
+          "import_export": "Erneut aus ioBroker importieren"
+        }
+      },
+      "global_settings": {
+        "title": "Allgemeine Einstellungen als Text",
+        "description": "Die Schlüssel entsprechen den Einstellungen des ioBroker-Adapters.",
+        "data": {
+          "settings": "Einstellungen"
+        }
+      },
+      "shutters_json": {
+        "title": "Rollläden als Text",
         "description": "Eine Zeile pro Rollladen, Felder wie im ioBroker-Adapter; „name“ ist die Cover-Entität.",
         "data": {
           "events": "Rollläden"
         }
       },
+      "init": {
+        "title": "Shuttercontrol",
+        "menu_options": {
+          "shutters": "Rollläden",
+          "area_living": "Zeiten Wohnbereich",
+          "area_sleep": "Zeiten Schlafbereich",
+          "area_children": "Zeiten Kinderbereich",
+          "general": "Astro und Allgemeines",
+          "brightness": "Helligkeit",
+          "alarms": "Alarme",
+          "extras": "Feiertage, Schulferien, Probelauf",
+          "expert": "Experte (Text, Import)"
+        }
+      },
       "extras": {
         "title": "Feiertage, Schulferien, Probelauf",
-        "description": "Entitäten, die an Feiertagen bzw. schulfreien Tagen „an“ sind (z. B. ein Workday-Sensor invertiert oder ein Kalender). Leer lassen, wenn nicht genutzt. Der Probelauf ist für den Parallelbetrieb mit ioBroker oder den bisherigen Automationen gedacht.",
+        "description": "Wähle Entitäten, die an Feiertagen bzw. in den Schulferien „an“ sind. An solchen Tagen gelten die Wochenendzeiten (Schulferien nur für Bereiche, bei denen das eingeschaltet ist).\n\nIst „morgen“ leer, wird der nächste Tag bei einem Kalender aus dessen Terminen und bei einem Workday-Sensor über dessen Datumsprüfung gelesen.\n\n**Passende Entitäten für Feiertage:**\n{feiertage}\n\n**Passende Entitäten für Schulferien:**\n{ferien}\n\nFür Schulferien eignet sich ein Kalender, z. B. die Integration „Remote-Kalender“ mit einer Ferien-ICS-Adresse deines Bundeslands.",
         "data": {
           "publicHolidayTodayEntity": "Feiertag heute",
-          "publicHolidayTomorrowEntity": "Feiertag morgen",
-          "schoolfreeTodayEntity": "Schulfrei heute",
-          "schoolfreeTomorrowEntity": "Schulfrei morgen",
+          "publicHolidayTomorrowEntity": "Feiertag morgen (optional)",
+          "publicHolidayInverted": "Umgekehrt: die Entität ist an normalen Tagen an (Workday-Sensor)",
+          "schoolfreeTodayEntity": "Schulferien heute",
+          "schoolfreeTomorrowEntity": "Schulferien morgen (optional)",
+          "schoolfreeInverted": "Umgekehrt: die Entität ist an Schultagen an",
           "dryRun": "Probelauf: nur protokollieren, keine Rollläden fahren"
         }
       },
       "import_export": {
         "title": "ioBroker-Konfiguration importieren",
-        "description": "Füge den Inhalt der Datei system.adapter.shuttercontrol.0.json ein (ioBroker Admin → Instanzen → shuttercontrol → Objekt exportieren, oder der Export aus den Adaptereinstellungen). {error}",
+        "description": "Füge den Inhalt der Datei system.adapter.shuttercontrol.0.json ein (ioBroker Admin → Objekte → Objekt exportieren, oder der Export aus den Adaptereinstellungen). {error}",
         "data": {
           "export": "Export (JSON)"
         }
@@ -90,7 +286,8 @@
     },
     "error": {
       "invalid_export": "Das ist keine gültige shuttercontrol-Konfiguration.",
-      "not_a_list": "Die Rollläden müssen eine Liste sein."
+      "not_a_list": "Die Rollläden müssen eine Liste sein.",
+      "cover_required": "Bitte einen Rollladen wählen."
     }
   }
 }

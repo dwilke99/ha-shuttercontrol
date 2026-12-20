@@ -24,8 +24,8 @@ Helligkeit, Alarme und Handbetrieb. Die Konfiguration des Adapters lässt sich d
    `closed`/`tilted`/`open`, ein Kontakt den `binary_sensor`. Gibt es das ioBroker-Gerät in
    Home Assistant nicht mehr (ersetzt), wird ein noch freier Homematic-Kontakt desselben Raums
    vorgeschlagen.
-4. Danach Feiertag/schulfrei-Entitäten wählen (ersetzt die Adapter *feiertage* und *schoolfree*;
-   jede Entität, die „an“ ist, zählt) und den **Probelauf** eingeschaltet lassen.
+4. Danach die Entitäten für Feiertage und Schulferien wählen (siehe unten) und den
+   **Probelauf** eingeschaltet lassen.
 
 Datenpunkte ohne Zuordnung bleiben leer. Ein Rollladen ohne Aktor wird deaktiviert.
 Breite/Länge kommen aus Home Assistant.
@@ -68,13 +68,33 @@ und den Schaltern Automatik auf / Automatik zu / Sonnenschutz (`shutters.autoUp.
 
 ## Einstellungen ändern
 
-Optionen der Integration:
+Einstellungen → Geräte & Dienste → Shuttercontrol → **Konfigurieren**:
 
-- **Allgemeine Einstellungen**: alle globalen Werte mit den Schlüsselnamen des Adapters
-  (z. B. `W_shutterUpLivingMin`, `astroDelayUp`, `sunProtEndElevation`).
-- **Rollläden**: die Zeilen des Adapters; `name` ist die Cover-Entität, `triggerID` der
-  Fensterkontakt, `tempSensor`/`outsideTempSensor`/`lightSensor` die Sensoren.
-- **Erneut aus ioBroker importieren**.
+- **Rollläden**: Rollladen wählen oder neu anlegen. Die Maske hat die Abschnitte Fenster / Tür,
+  Sonnenschutz und Weitere Einstellungen; dort lässt sich ein Rollladen auch löschen.
+- **Zeiten Wohnbereich / Schlafbereich / Kinderbereich**: Art der Zeitsteuerung, Zeiten für
+  Werktag und Wochenende, Pause zwischen den Rollläden, Schalter für „(Automatik)“.
+- **Astro und Allgemeines**, **Helligkeit**, **Alarme**.
+- **Feiertage, Schulferien, Probelauf** (siehe unten).
+- **Experte**: alle Werte als Text mit den Schlüsselnamen des Adapters, erneuter Import.
+
+Nach dem Speichern lädt die Integration neu; Handbetrieb und Sonnenschutz-Zustände bleiben erhalten.
+
+## Feiertage und Schulferien
+
+Statt der ioBroker-Adapter *feiertage* und *schoolfree* wird je eine Entität gewählt, die an
+solchen Tagen „an“ ist. Die Maske listet passende Entitäten auf und schlägt die beste vor:
+
+- **Kalender** (z. B. Feiertage über die Integration *Feiertag*, Schulferien über
+  *Remote-Kalender* mit einer Ferien-ICS-Adresse): heute = Termin läuft, morgen wird aus den
+  Terminen gelesen.
+- **Workday-Sensor**: ist an Arbeitstagen an, deshalb „Umgekehrt“ einschalten (wird bei einem
+  erkannten Workday-Sensor vorbelegt). Morgen wird über dessen Datumsprüfung gelesen.
+- Jede andere Entität (Schalter, Binärsensor): für „morgen“ eine zweite Entität angeben, sonst
+  gilt morgen als normaler Tag.
+
+Schulferien wirken nur in Bereichen, bei denen „In den Schulferien Wochenendzeiten nutzen“
+eingeschaltet ist.
 
 ## Unterschiede zum Adapter
 

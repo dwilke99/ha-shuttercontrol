@@ -116,6 +116,7 @@ def same(a: Any, b: Any) -> bool:
     return na == nb
 
 
+TOMORROW_PREFIX = "tomorrow:"
 POSITION_WAIT = 300.0
 POSITION_POLL = 5.0
 
@@ -375,15 +376,49 @@ class Engine:
                 if value is not None:
                     self.control[f"auto{area}"] = truthy(value)
         if cfg.get("publicHolidays") is True:
-            self.public_holiday = self._flag("publicHolidayTodayEntity")
-            self.public_holiday_tomorrow = self._flag("publicHolidayTomorrowEntity")
+            self.public_holiday = self._flag("publicHolidayTodayEntity", "publicHolidayInverted")
+            self.public_holiday_tomorrow = self._flag_tomorrow("publicHoliday")
         if cfg.get("schoolfree") is True:
-            self.schoolfree_today = self._flag("schoolfreeTodayEntity")
-            self.schoolfree_tomorrow = self._flag("schoolfreeTomorrowEntity")
+            self.schoolfree_today = self._flag("schoolfreeTodayEntity", "schoolfreeInverted")
+            self.schoolfree_tomorrow = self._flag_tomorrow("schoolfree")
 
-    def _flag(self, key: str) -> bool:
-        entity = self.config.get(key)
-        return bool(entity) and truthy(self.p.value(entity))
+    def _entity_flag(self, entity: Any, inverted: bool) -> bool:
+        """State of a holiday entity; an unknown state never counts as a holiday."""
+        if not entity:
+            return False
+        value = self.p.value(entity)
+        if value is None:
+            return False
+        return truthy(value) != inverted
+
+    def _flag(self, key: str, inverted_key: str) -> bool:
+        return self._entity_flag(self.config.get(key), self.config.get(inverted_key) is True)
+
+    def _flag_tomorrow(self, prefix: str) -> bool:
+        """Tomorrow's flag: its own entity, else what the host derives from today's entity.
+
+        The host answers "tomorrow:<entity>" for calendars and workday sensors.
+        """
+        inverted = self.config.get(f"{prefix}Inverted") is True
+        entity = self.config.get(f"{prefix}TomorrowEntity")
+        if entity:
+            return self._entity_flag(entity, inverted)
+        today = self.config.get(f"{prefix}TodayEntity")
+        return self._entity_flag(f"{TOMORROW_PREFIX}{today}", inverted) if today else False
+
+    def holiday_entities(self) -> dict[str, str]:
+        """Today's holiday entities whose state for tomorrow the host has to derive."""
+        result = {}
+        for prefix in ("publicHoliday", "schoolfree"):
+            today = self.config.get(f"{prefix}TodayEntity")
+            if today and not self.config.get(f"{prefix}TomorrowEntity"):
+                result[prefix] = today
+        return result
+
+    async def holidays_changed(self) -> None:
+        """The host has new values for the holiday entities."""
+        self.read_external_states()
+        self.shutter_drive_calc()
 
     async def _xmas_job(self) -> None:
         self.sync_xmas()
@@ -398,6 +433,7 @@ class Engine:
 
     async def calc_timer(self) -> None:
         """Nightly reset at 02:30 (calcTimer)."""
+        self.read_external_states()
         self.shutter_drive_calc()
         for sh in self.shutters:
             value = self.p.position(sh.entity)
