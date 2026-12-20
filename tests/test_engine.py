@@ -164,3 +164,22 @@ def test_window_open_waits_for_unavailable_cover(platform):
     platform.sleep = sleep
     run(eng.trigger_changed("sensor.griff"))
     assert platform.positions["cover.test"] == 100
+
+
+def test_start_adopts_reported_position(platform):
+    platform.positions["cover.test"] = 40
+    eng = engine(platform, [shutter()])
+    sh = eng.shutters[0]
+    assert sh.currentHeight == 40
+    assert sh.oldHeight == 40
+    assert sh.triggerHeight == 40
+
+
+def test_first_report_after_unavailable_start_is_not_manual(platform):
+    eng = engine(platform, [shutter()])
+    sh = eng.shutters[0]
+    assert sh.currentHeight is None
+    platform.positions["cover.test"] = 60
+    run(eng.position_changed("cover.test"))
+    assert sh.currentHeight == 60
+    assert sh.triggerAction != "Manu_Mode"

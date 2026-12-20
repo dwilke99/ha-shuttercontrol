@@ -351,12 +351,26 @@ class Engine:
         if "dryRun" in restored:
             self.dry_run = bool(restored["dryRun"])
         self.read_external_states()
+        self.adopt_positions()
         self.sync_xmas()
         self.p.schedule_daily("calcTimer", "02:30", self.calc_timer)
         self.p.schedule_daily("xmasTimer", "00:00", self._xmas_job)
         self.calc_sun_pos()
         self.shutter_drive_calc()
         self.p.notify()
+
+    def adopt_positions(self) -> None:
+        """Take over the reported position of every shutter that has none yet (adapter start)."""
+        for sh in self.shutters:
+            if sh.currentHeight is not None:
+                continue
+            pos = self.pos(sh)
+            if pos is None:
+                continue
+            sh.currentHeight = pos
+            sh.oldHeight = pos
+            if sh.triggerHeight is None:
+                sh.triggerHeight = pos
 
     def read_external_states(self) -> None:
         """checkActualStates for the entities of the holiday, schoolfree and auto triggers."""
@@ -1034,6 +1048,12 @@ class Engine:
         for sh in [s for s in self.shutters if s.entity == entity_id]:
             pos = self.pos(sh)
             if pos is None:
+                continue
+            if sh.currentHeight is None:
+                # first report of an actor that was unavailable at start: not a manual drive
+                sh.currentHeight = sh.oldHeight = pos
+                if sh.triggerHeight is None:
+                    sh.triggerHeight = pos
                 continue
             if not same(pos, sh.currentHeight) and not same(pos, sh.oldHeight):
                 if self.config.get("blockManuMode") is True:
