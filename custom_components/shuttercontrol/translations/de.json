@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Shuttercontrol",
+        "description": "Wie soll eingerichtet werden?",
+        "menu_options": {
+          "import_export": "Konfiguration aus ioBroker importieren",
+          "empty": "Leer beginnen"
+        }
+      },
+      "import_export": {
+        "title": "ioBroker-Konfiguration importieren",
+        "description": "Füge den Inhalt der Datei system.adapter.shuttercontrol.0.json ein (ioBroker Admin → Instanzen → shuttercontrol → Objekt exportieren, oder der Export aus den Adaptereinstellungen). {error}",
+        "data": {
+          "export": "Export (JSON)"
+        }
+      },
+      "mapping": {
+        "title": "ioBroker-Datenpunkte zuordnen",
+        "description": "Ordne die {anzahl} Datenpunkte den Entitäten in Home Assistant zu. Vorschläge kommen bei Homematic über die Seriennummer. Ohne Zuordnung bleibt das Feld leer; ein Rollladen ohne Aktor wird deaktiviert.\n\n{liste}"
+      },
+      "extras": {
+        "title": "Feiertage, Schulferien, Probelauf",
+        "description": "Entitäten, die an Feiertagen bzw. schulfreien Tagen „an“ sind (z. B. ein Workday-Sensor invertiert oder ein Kalender). Leer lassen, wenn nicht genutzt. Der Probelauf ist für den Parallelbetrieb mit ioBroker oder den bisherigen Automationen gedacht.",
+        "data": {
+          "publicHolidayTodayEntity": "Feiertag heute",
+          "publicHolidayTomorrowEntity": "Feiertag morgen",
+          "schoolfreeTodayEntity": "Schulfrei heute",
+          "schoolfreeTomorrowEntity": "Schulfrei morgen",
+          "dryRun": "Probelauf: nur protokollieren, keine Rollläden fahren"
+        }
+      }
+    },
+    "error": {
+      "invalid_export": "Das ist keine gültige shuttercontrol-Konfiguration.",
+      "not_a_list": "Die Rollläden müssen eine Liste sein."
+    },
+    "abort": {
+      "already_configured": "Shuttercontrol ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Shuttercontrol",
+        "menu_options": {
+          "global_settings": "Allgemeine Einstellungen (Zeiten, Astro, Helligkeit, Alarme)",
+          "shutters": "Rollläden",
+          "extras": "Feiertage, Schulferien, Probelauf",
+          "import_export": "Erneut aus ioBroker importieren"
+        }
+      },
+      "global_settings": {
+        "title": "Allgemeine Einstellungen",
+        "description": "Die Schlüssel entsprechen den Einstellungen des ioBroker-Adapters (siehe README).",
+        "data": {
+          "settings": "Einstellungen"
+        }
+      },
+      "shutters": {
+        "title": "Rollläden",
+        "description": "Eine Zeile pro Rollladen, Felder wie im ioBroker-Adapter; „name“ ist die Cover-Entität.",
+        "data": {
+          "events": "Rollläden"
+        }
+      },
+      "extras": {
+        "title": "Feiertage, Schulferien, Probelauf",
+        "description": "Entitäten, die an Feiertagen bzw. schulfreien Tagen „an“ sind (z. B. ein Workday-Sensor invertiert oder ein Kalender). Leer lassen, wenn nicht genutzt. Der Probelauf ist für den Parallelbetrieb mit ioBroker oder den bisherigen Automationen gedacht.",
+        "data": {
+          "publicHolidayTodayEntity": "Feiertag heute",
+          "publicHolidayTomorrowEntity": "Feiertag morgen",
+          "schoolfreeTodayEntity": "Schulfrei heute",
+          "schoolfreeTomorrowEntity": "Schulfrei morgen",
+          "dryRun": "Probelauf: nur protokollieren, keine Rollläden fahren"
+        }
+      },
+      "import_export": {
+        "title": "ioBroker-Konfiguration importieren",
+        "description": "Füge den Inhalt der Datei system.adapter.shuttercontrol.0.json ein (ioBroker Admin → Instanzen → shuttercontrol → Objekt exportieren, oder der Export aus den Adaptereinstellungen). {error}",
+        "data": {
+          "export": "Export (JSON)"
+        }
+      },
+      "mapping": {
+        "title": "ioBroker-Datenpunkte zuordnen",
+        "description": "Ordne die {anzahl} Datenpunkte den Entitäten in Home Assistant zu. Vorschläge kommen bei Homematic über die Seriennummer. Ohne Zuordnung bleibt das Feld leer; ein Rollladen ohne Aktor wird deaktiviert.\n\n{liste}"
+      }
+    },
+    "error": {
+      "invalid_export": "Das ist keine gültige shuttercontrol-Konfiguration.",
+      "not_a_list": "Die Rollläden müssen eine Liste sein."
+    }
+  }
+}

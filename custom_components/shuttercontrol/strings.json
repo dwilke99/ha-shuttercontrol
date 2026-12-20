@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Shuttercontrol",
+        "description": "How do you want to set up?",
+        "menu_options": {
+          "import_export": "Import configuration from ioBroker",
+          "empty": "Start empty"
+        }
+      },
+      "import_export": {
+        "title": "Import ioBroker configuration",
+        "description": "Paste the content of system.adapter.shuttercontrol.0.json (ioBroker admin, instance object export or the export of the adapter settings). {error}",
+        "data": {
+          "export": "Export (JSON)"
+        }
+      },
+      "mapping": {
+        "title": "Map ioBroker states",
+        "description": "Map the {anzahl} states to Home Assistant entities. Homematic suggestions use the serial number. Unmapped fields stay empty; a shutter without an actor is disabled.\n\n{liste}"
+      },
+      "extras": {
+        "title": "Holidays and dry run",
+        "description": "Entities that are on for public or school holidays (e.g. an inverted workday sensor or a calendar). Leave empty if unused. The dry run is meant for running in parallel with ioBroker or existing automations.",
+        "data": {
+          "publicHolidayTodayEntity": "Public holiday today",
+          "publicHolidayTomorrowEntity": "Public holiday tomorrow",
+          "schoolfreeTodayEntity": "School holiday today",
+          "schoolfreeTomorrowEntity": "School holiday tomorrow",
+          "dryRun": "Dry run: only log, do not move covers"
+        }
+      }
+    },
+    "error": {
+      "invalid_export": "This is not a valid shuttercontrol configuration.",
+      "not_a_list": "The shutters must be a list."
+    },
+    "abort": {
+      "already_configured": "Shuttercontrol is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Shuttercontrol",
+        "menu_options": {
+          "global_settings": "Global settings",
+          "shutters": "Shutters",
+          "extras": "Holidays and dry run",
+          "import_export": "Import again from ioBroker"
+        }
+      },
+      "global_settings": {
+        "title": "Global settings",
+        "description": "Keys are the settings of the ioBroker adapter (see README).",
+        "data": {
+          "settings": "Settings"
+        }
+      },
+      "shutters": {
+        "title": "Shutters",
+        "description": "One row per shutter, fields as in the ioBroker adapter; \"name\" is the cover entity.",
+        "data": {
+          "events": "Shutters"
+        }
+      },
+      "extras": {
+        "title": "Holidays and dry run",
+        "description": "Entities that are on for public or school holidays (e.g. an inverted workday sensor or a calendar). Leave empty if unused. The dry run is meant for running in parallel with ioBroker or existing automations.",
+        "data": {
+          "publicHolidayTodayEntity": "Public holiday today",
+          "publicHolidayTomorrowEntity": "Public holiday tomorrow",
+          "schoolfreeTodayEntity": "School holiday today",
+          "schoolfreeTomorrowEntity": "School holiday tomorrow",
+          "dryRun": "Dry run: only log, do not move covers"
+        }
+      },
+      "import_export": {
+        "title": "Import ioBroker configuration",
+        "description": "Paste the content of system.adapter.shuttercontrol.0.json (ioBroker admin, instance object export or the export of the adapter settings). {error}",
+        "data": {
+          "export": "Export (JSON)"
+        }
+      },
+      "mapping": {
+        "title": "Map ioBroker states",
+        "description": "Map the {anzahl} states to Home Assistant entities. Homematic suggestions use the serial number. Unmapped fields stay empty; a shutter without an actor is disabled.\n\n{liste}"
+      }
+    },
+    "error": {
+      "invalid_export": "This is not a valid shuttercontrol configuration.",
+      "not_a_list": "The shutters must be a list."
+    }
+  }
+}
