@@ -7,7 +7,8 @@ from collections.abc import Awaitable, Callable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from astral import SunDirection
+from astral import LocationInfo, SunDirection
+from astral.location import Location
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
@@ -21,7 +22,6 @@ from homeassistant.helpers.event import (
     async_track_time_interval,
 )
 from homeassistant.helpers.storage import Store
-from homeassistant.helpers.sun import get_astral_location
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_CONFIG, DOMAIN, SIGNAL_UPDATE, STORAGE_VERSION
@@ -42,6 +42,7 @@ class HomeAssistantPlatform:
         self._later: dict[str, CALLBACK_TYPE] = {}
         # tomorrow's state of the holiday entities, see ShutterControlManager._refresh_tomorrow
         self.tomorrow: dict[str, str | None] = {}
+        self._location_cache: tuple[tuple, Location] | None = None
 
     def now(self) -> datetime:
         return dt_util.now()
@@ -126,8 +127,16 @@ class HomeAssistantPlatform:
         if unsub:
             unsub()
 
+    def _location(self) -> tuple[Location, float]:
+        """Astral location of the Home Assistant configuration (cached until it changes)."""
+        config = self.hass.config
+        info = ("", "", str(config.time_zone), config.latitude, config.longitude)
+        if self._location_cache is None or self._location_cache[0] != info:
+            self._location_cache = (info, Location(LocationInfo(*info)))
+        return self._location_cache[1], config.elevation
+
     def sun_times(self, day: date) -> SunTimes:
-        location, elevation = get_astral_location(self.hass)
+        location, elevation = self._location()
 
         def at(func: Callable[[], datetime], fallback: str) -> str:
             try:
@@ -149,7 +158,7 @@ class HomeAssistantPlatform:
         )
 
     def sun_position(self) -> tuple[float, float]:
-        location, elevation = get_astral_location(self.hass)
+        location, elevation = self._location()
         now = dt_util.utcnow()
         return (
             float(location.solar_azimuth(now, elevation)),
