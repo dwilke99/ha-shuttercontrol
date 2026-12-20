@@ -145,3 +145,22 @@ def test_runtime_survives_restart(platform):
     run(eng2.start(dump))
     assert eng2.shutters[0].currentAction == "sunProtect"
     assert eng2.shutters[0].auto_sun is False
+
+
+def test_window_open_waits_for_unavailable_cover(platform):
+    """Lockout protection: the actor is unavailable for a moment when the door opens."""
+    eng = engine(platform, [shutter(triggerID="sensor.griff", triggerState="0", triggerDrive="100",
+                                    triggerChange="onlyUp")])
+    platform.states["sensor.griff"] = "open"
+    calls = {"n": 0}
+    real_sleep = platform.sleep
+
+    async def sleep(seconds):
+        calls["n"] += 1
+        if calls["n"] == 3:
+            platform.positions["cover.test"] = 60  # available again
+        await real_sleep(seconds)
+
+    platform.sleep = sleep
+    run(eng.trigger_changed("sensor.griff"))
+    assert platform.positions["cover.test"] == 100

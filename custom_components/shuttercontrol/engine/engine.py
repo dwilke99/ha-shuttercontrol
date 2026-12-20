@@ -116,6 +116,10 @@ def same(a: Any, b: Any) -> bool:
     return na == nb
 
 
+POSITION_WAIT = 300.0
+POSITION_POLL = 5.0
+
+
 def _match_contact_kind(value: str, must: str) -> str:
     """Translate between a contact (true/false) and a window handle (0/1/2).
 
@@ -242,6 +246,20 @@ class Engine:
         if value is None:
             return None
         return js_round(value / self.round_step) * self.round_step
+
+    async def wait_position(self, sh: Shutter, timeout: float = POSITION_WAIT) -> float | None:
+        """Position of the shutter; waits while the actor is unavailable.
+
+        Homematic actors are sometimes unavailable in Home Assistant for a moment after a drive.
+        A window opened in that moment must still lift the shutter (lockout protection).
+        """
+        waited = 0.0
+        pos = self.pos(sh)
+        while pos is None and waited < timeout:
+            await self.p.sleep(POSITION_POLL)
+            waited += POSITION_POLL
+            pos = self.pos(sh)
+        return pos
 
     def window(self, sh: Shutter) -> tuple[str, str, str]:
         """currentValue, mustValue, mustValueTilted of the window contact."""
@@ -886,8 +904,11 @@ class Engine:
         if current == must:
             return
         set_height = num(sh.c("triggerDriveTildet")) if current == must_tilted else num(sh.c("triggerDrive"))
-        pos = self.pos(sh)
+        pos = await self.wait_position(sh)
         if pos is None:
+            return
+        current, must, must_tilted = self.window(sh)
+        if current == must:
             return
         convert = self._convert(sh)
         if (
