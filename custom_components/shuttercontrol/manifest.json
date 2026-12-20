@@ -1,0 +1,13 @@
+{
+  "domain": "shuttercontrol",
+  "name": "Shuttercontrol",
+  "codeowners": ["@dwilke99"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/dwilke99/ha-shuttercontrol",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/dwilke99/ha-shuttercontrol/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

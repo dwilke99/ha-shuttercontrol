@@ -1,0 +1,293 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Shuttercontrol",
+        "description": "How do you want to set up?",
+        "menu_options": {
+          "import_export": "Import configuration from ioBroker",
+          "empty": "Start empty"
+        }
+      },
+      "import_export": {
+        "title": "Import ioBroker configuration",
+        "description": "Paste the content of system.adapter.shuttercontrol.0.json (ioBroker admin, object export or the export of the adapter settings). {error}",
+        "data": {
+          "export": "Export (JSON)"
+        }
+      },
+      "mapping": {
+        "title": "Map ioBroker states",
+        "description": "Map the {anzahl} states to Home Assistant entities. Homematic suggestions use the serial number. Unmapped fields stay empty; a shutter without an actor is disabled.\n\n{liste}"
+      },
+      "extras": {
+        "title": "Holidays and dry run",
+        "description": "Choose entities that are on on public holidays and during school holidays. Weekend times apply on such days (school holidays only for areas that have it enabled).\n\nIf \"tomorrow\" is empty, the next day is read from the events of a calendar or from the date check of a workday sensor.\n\n**Entities that fit for public holidays:**\n{feiertage}\n\n**Entities that fit for school holidays:**\n{ferien}\n\nA calendar fits well for school holidays, e.g. the Remote Calendar integration with an ICS address.",
+        "data": {
+          "publicHolidayTodayEntity": "Public holiday today",
+          "publicHolidayTomorrowEntity": "Public holiday tomorrow (optional)",
+          "publicHolidayInverted": "Inverted: the entity is on on normal days (workday sensor)",
+          "schoolfreeTodayEntity": "School holiday today",
+          "schoolfreeTomorrowEntity": "School holiday tomorrow (optional)",
+          "schoolfreeInverted": "Inverted: the entity is on on school days",
+          "dryRun": "Dry run: only log, do not move covers"
+        }
+      }
+    },
+    "error": {
+      "invalid_export": "This is not a valid shuttercontrol configuration.",
+      "not_a_list": "The shutters must be a list.",
+      "cover_required": "Please choose a cover."
+    },
+    "abort": {
+      "already_configured": "Shuttercontrol is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "area_living": {
+        "title": "Times Living area",
+        "description": "Applies to shutters that open or close with this area. They open at the astro time, but not before the earliest and not after the latest time. They close at the astro time, at the latest at the configured time.",
+        "data": {
+          "livingAutomatic": "Kind of time control",
+          "W_shutterUpLivingMin": "Weekday: open not before",
+          "W_shutterUpLivingMax": "Weekday: open at the latest",
+          "W_shutterDownLiving": "Weekday: close at the latest",
+          "WE_shutterUpLivingMin": "Weekend/holiday: open not before",
+          "WE_shutterUpLivingMax": "Weekend/holiday: open at the latest",
+          "WE_shutterDownLiving": "Weekend/holiday: close at the latest",
+          "driveDelayUpLiving": "Pause between two shutters",
+          "triggerAutoLiving": "Switch for \"Living area (automatic)\"",
+          "schoolfreeLivingArea": "Use weekend times during school holidays"
+        }
+      },
+      "area_sleep": {
+        "title": "Times Sleeping area",
+        "description": "Applies to shutters that open or close with this area. They open at the astro time, but not before the earliest and not after the latest time. They close at the astro time, at the latest at the configured time.",
+        "data": {
+          "sleepAutomatic": "Kind of time control",
+          "W_shutterUpSleepMin": "Weekday: open not before",
+          "W_shutterUpSleepMax": "Weekday: open at the latest",
+          "W_shutterDownSleep": "Weekday: close at the latest",
+          "WE_shutterUpSleepMin": "Weekend/holiday: open not before",
+          "WE_shutterUpSleepMax": "Weekend/holiday: open at the latest",
+          "WE_shutterDownSleep": "Weekend/holiday: close at the latest",
+          "driveDelayUpSleep": "Pause between two shutters",
+          "triggerAutoSleep": "Switch for \"Sleeping area (automatic)\"",
+          "schoolfreeSleepArea": "Use weekend times during school holidays"
+        }
+      },
+      "area_children": {
+        "title": "Times Children's area",
+        "description": "Applies to shutters that open or close with this area. They open at the astro time, but not before the earliest and not after the latest time. They close at the astro time, at the latest at the configured time.",
+        "data": {
+          "childrenAutomatic": "Kind of time control",
+          "W_shutterUpChildrenMin": "Weekday: open not before",
+          "W_shutterUpChildrenMax": "Weekday: open at the latest",
+          "W_shutterDownChildren": "Weekday: close at the latest",
+          "WE_shutterUpChildrenMin": "Weekend/holiday: open not before",
+          "WE_shutterUpChildrenMax": "Weekend/holiday: open at the latest",
+          "WE_shutterDownChildren": "Weekend/holiday: close at the latest",
+          "driveDelayUpChildren": "Pause between two shutters",
+          "triggerAutoChildren": "Switch for \"Children's area (automatic)\"",
+          "schoolfreeChildrenArea": "Use weekend times during school holidays"
+        }
+      },
+      "general": {
+        "title": "Astro and general",
+        "data": {
+          "astroDelayUp": "Delay after sunrise / end of golden hour",
+          "astroDelayDown": "Delay after sunset / golden hour",
+          "driveDelayUpAstro": "Pause between two shutters on astro drives",
+          "sunProtEndElevation": "End sun protection below sun elevation",
+          "betweenPositionTime": "Time to close completely from the intermediate position",
+          "LateAllDown": "Additionally close all shutters late in the evening",
+          "LateAllDownTime": "Time of the late closing",
+          "SummerStart": "Summer starts (DD.MM.)",
+          "SummerEnd": "Summer ends (DD.MM.)",
+          "XMasStart": "Christmas time starts (DD.MM.)",
+          "XMasEnd": "Christmas time ends (DD.MM.)",
+          "noGoTime": "Time after a drive without automatic opening",
+          "satIsWeek": "Saturday counts as a weekday",
+          "HolidayDP": "Holiday switch (weekend times every day)",
+          "schoolfreeDP": "School-free switch",
+          "currentShutterState": "Check manual mode only after a waiting time",
+          "currentShutterStateTime": "Waiting time (run time of the shutter)",
+          "shutterStateRound": "Round positions to",
+          "blockManuMode": "Do not lock manual mode when the position equals an automatic height"
+        }
+      },
+      "brightness": {
+        "title": "Brightness",
+        "description": "For shutters that open or close with the brightness sensor.",
+        "data": {
+          "lightsensorUpDown": "Brightness sensor",
+          "lightsensorDown": "Close below",
+          "lightsensorDownTime": "Close not before",
+          "lightsensorUp": "Open above",
+          "lightsensorUpTime": "Open not before"
+        }
+      },
+      "alarms": {
+        "title": "Alarms",
+        "description": "While the entity is on, the shutters with the alarm enabled drive to the height.",
+        "data": {
+          "alarmWind1": "Alarm Wind 1: entity",
+          "alarmWind1Level": "Alarm Wind 1: height",
+          "alarmWind2": "Alarm Wind 2: entity",
+          "alarmWind2Level": "Alarm Wind 2: height",
+          "alarmRain": "Alarm Rain: entity",
+          "alarmRainLevel": "Alarm Rain: height",
+          "alarmFrost": "Alarm Frost: entity",
+          "alarmFrostLevel": "Alarm Frost: height",
+          "alarmFire": "Alarm Fire: entity",
+          "alarmFireLevel": "Alarm Fire: height"
+        }
+      },
+      "shutters": {
+        "title": "Shutters",
+        "data": {
+          "shutter": "Edit shutter"
+        }
+      },
+      "shutter": {
+        "title": "{name}",
+        "description": "Heights as in Home Assistant: 0 % = closed, 100 % = open.",
+        "data": {
+          "shutterName": "Name",
+          "name": "Cover",
+          "enabled": "Enabled",
+          "typeUp": "Open with",
+          "typeDown": "Close with",
+          "heightUp": "Height open",
+          "heightDown": "Height closed",
+          "delete": "Delete this shutter"
+        },
+        "sections": {
+          "window": {
+            "name": "Window / door",
+            "data": {
+              "triggerID": "Window or door contact",
+              "triggerState": "State when closed",
+              "triggerStateTilted": "State when tilted",
+              "triggerDrive": "Height with open window",
+              "triggerDriveTildet": "Height with tilted window",
+              "triggerChange": "Drive when the window opens/closes",
+              "autoDrive": "Automatic drives with open window",
+              "driveAfterClose": "Catch up a missed drive after closing",
+              "useOpenWindowLevel": "Ventilation height when closed with open window",
+              "trigDelyUp": "Delay on opening",
+              "trigDelyDown": "Delay on closing"
+            }
+          },
+          "sun": {
+            "name": "Sun protection",
+            "data": {
+              "type": "Kind of sun protection",
+              "heightDownSun": "Height in sun protection",
+              "direction": "Direction of the window",
+              "directionRange": "Range to both sides",
+              "tempSensor": "Inside temperature",
+              "tempInside": "Protect above inside temperature",
+              "hysteresisInside": "Hysteresis inside",
+              "outsideTempSensor": "Outside temperature",
+              "tempOutside": "Protect above outside temperature",
+              "hysteresisOutside": "Hysteresis outside",
+              "lightSensor": "Light sensor",
+              "valueLight": "Protect above brightness",
+              "hysteresisLight": "Hysteresis brightness",
+              "sunProtectEndDely": "Delay on ending (brightness)",
+              "KeepSunProtect": "Keep sun protection until the evening",
+              "heatProtection": "Heat protection: close completely",
+              "tempHeatProtection": "Heat protection above outside temperature"
+            }
+          },
+          "extras": {
+            "name": "More settings",
+            "data": {
+              "betweenPosition": "Intermediate position in the evening first",
+              "betweenPositionLevel": "Height of the intermediate position",
+              "LateDown": "Take part in the late closing",
+              "inSummerNotDown": "Do not close in summer",
+              "useXmasLevel": "Use Christmas height",
+              "XmasLevel": "Christmas height",
+              "elevation": "Sun elevation for closing by elevation",
+              "lightValueDown": "Own brightness for closing",
+              "lightValueUp": "Own brightness for opening",
+              "enableAlarmWind1": "Alarm wind 1",
+              "enableAlarmWind2": "Alarm wind 2",
+              "enableAlarmRain": "Alarm rain",
+              "enableAlarmFrost": "Alarm frost",
+              "enableAlarmFire": "Alarm fire"
+            }
+          }
+        }
+      },
+      "expert": {
+        "title": "Expert",
+        "menu_options": {
+          "global_settings": "Global settings as text",
+          "shutters_json": "Shutters as text",
+          "import_export": "Import again from ioBroker"
+        }
+      },
+      "global_settings": {
+        "title": "Global settings as text",
+        "description": "Keys are the settings of the ioBroker adapter.",
+        "data": {
+          "settings": "Settings"
+        }
+      },
+      "shutters_json": {
+        "title": "Shutters as text",
+        "description": "One row per shutter, fields as in the ioBroker adapter; \"name\" is the cover entity.",
+        "data": {
+          "events": "Shutters"
+        }
+      },
+      "init": {
+        "title": "Shuttercontrol",
+        "menu_options": {
+          "shutters": "Shutters",
+          "area_living": "Times living area",
+          "area_sleep": "Times sleeping area",
+          "area_children": "Times children's area",
+          "general": "Astro and general",
+          "brightness": "Brightness",
+          "alarms": "Alarms",
+          "extras": "Holidays and dry run",
+          "expert": "Expert (text, import)"
+        }
+      },
+      "extras": {
+        "title": "Holidays and dry run",
+        "description": "Choose entities that are on on public holidays and during school holidays. Weekend times apply on such days (school holidays only for areas that have it enabled).\n\nIf \"tomorrow\" is empty, the next day is read from the events of a calendar or from the date check of a workday sensor.\n\n**Entities that fit for public holidays:**\n{feiertage}\n\n**Entities that fit for school holidays:**\n{ferien}\n\nA calendar fits well for school holidays, e.g. the Remote Calendar integration with an ICS address.",
+        "data": {
+          "publicHolidayTodayEntity": "Public holiday today",
+          "publicHolidayTomorrowEntity": "Public holiday tomorrow (optional)",
+          "publicHolidayInverted": "Inverted: the entity is on on normal days (workday sensor)",
+          "schoolfreeTodayEntity": "School holiday today",
+          "schoolfreeTomorrowEntity": "School holiday tomorrow (optional)",
+          "schoolfreeInverted": "Inverted: the entity is on on school days",
+          "dryRun": "Dry run: only log, do not move covers"
+        }
+      },
+      "import_export": {
+        "title": "Import ioBroker configuration",
+        "description": "Paste the content of system.adapter.shuttercontrol.0.json (ioBroker admin, object export or the export of the adapter settings). {error}",
+        "data": {
+          "export": "Export (JSON)"
+        }
+      },
+      "mapping": {
+        "title": "Map ioBroker states",
+        "description": "Map the {anzahl} states to Home Assistant entities. Homematic suggestions use the serial number. Unmapped fields stay empty; a shutter without an actor is disabled.\n\n{liste}"
+      }
+    },
+    "error": {
+      "invalid_export": "This is not a valid shuttercontrol configuration.",
+      "not_a_list": "The shutters must be a list.",
+      "cover_required": "Please choose a cover."
+    }
+  }
+}
