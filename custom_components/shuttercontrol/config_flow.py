@@ -305,6 +305,17 @@ class ShutterControlOptionsFlow(_MappingMixin, OptionsFlow):
             ),
         )
 
+    def _sun_now(self) -> dict[str, str]:
+        """Current sun azimuth and elevation, shown in the shutter form."""
+        manager = getattr(self.config_entry, "runtime_data", None)
+        engine = getattr(manager, "engine", None)
+        def fmt(value: float | None) -> str:
+            return "?" if value is None else f"{value:.0f}"
+        return {
+            "azimut": fmt(getattr(engine, "azimuth", None)),
+            "hoehe": fmt(getattr(engine, "elevation", None)),
+        }
+
     async def async_step_shutter(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Edit one shutter."""
         current = self._current
@@ -329,7 +340,10 @@ class ShutterControlOptionsFlow(_MappingMixin, OptionsFlow):
             step_id="shutter",
             data_schema=shutter_schema(row, is_new=index is None),
             errors=errors,
-            description_placeholders={"name": str(row.get("shutterName") or row.get("name") or "Neuer Rollladen")},
+            description_placeholders={
+                "name": str(row.get("shutterName") or row.get("name") or "Neuer Rollladen"),
+                **self._sun_now(),
+            },
         )
 
     async def async_step_global_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

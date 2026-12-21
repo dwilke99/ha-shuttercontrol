@@ -152,7 +152,7 @@
       },
       "shutter": {
         "title": "{name}",
-        "description": "Heights as in Home Assistant: 0 % = closed, 100 % = open.",
+        "description": "Heights as in Home Assistant: 0 % = closed, 100 % = open.\n\nSun now: azimuth {azimut}°, elevation {hoehe}°.",
         "data": {
           "shutterName": "Name",
           "name": "Cover",
@@ -176,8 +176,12 @@
               "autoDrive": "Automatic drives with open window",
               "driveAfterClose": "Catch up a missed drive after closing",
               "useOpenWindowLevel": "Ventilation height when closed with open window",
+              "ignoreTriggerAutoState": "Drive on window changes even when automatic up/down is off",
               "trigDelyUp": "Delay on opening",
               "trigDelyDown": "Delay on closing"
+            },
+            "data_description": {
+              "ignoreTriggerAutoState": "As in the ioBroker adapter: otherwise the shutter only drives on window changes when its automatic up/down switch is on."
             }
           },
           "sun": {
@@ -185,8 +189,8 @@
             "data": {
               "type": "Kind of sun protection",
               "heightDownSun": "Height in sun protection",
-              "direction": "Direction of the window",
-              "directionRange": "Range to both sides",
+              "direction": "Direction of the window (azimuth)",
+              "directionRange": "Angle range to both sides (±)",
               "tempSensor": "Inside temperature",
               "tempInside": "Protect above inside temperature",
               "hysteresisInside": "Hysteresis inside",
@@ -200,6 +204,11 @@
               "KeepSunProtect": "Keep sun protection until the evening",
               "heatProtection": "Heat protection: close completely",
               "tempHeatProtection": "Heat protection above outside temperature"
+            },
+            "data_description": {
+              "type": "For every kind \"... and direction\" the angle below counts: sun protection only while the sun shines on the window.",
+              "direction": "Where the window faces: 0° = north, 90° = east, 180° = south, 270° = west.",
+              "directionRange": "Sun protection while the sun azimuth is between direction − range and direction + range. Example: 180° and 50° = sun between 130° and 230°."
             }
           },
           "extras": {
@@ -219,6 +228,9 @@
               "enableAlarmRain": "Alarm rain",
               "enableAlarmFrost": "Alarm frost",
               "enableAlarmFire": "Alarm fire"
+            },
+            "data_description": {
+              "elevation": "Only for \"close with sun elevation\": close in the evening when the sun sinks below this angle."
             }
           }
         }

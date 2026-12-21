@@ -183,3 +183,24 @@ def test_first_report_after_unavailable_start_is_not_manual(platform):
     run(eng.position_changed("cover.test"))
     assert sh.currentHeight == 60
     assert sh.triggerAction != "Manu_Mode"
+
+
+def _window_shutter(platform, **extra):
+    eng = engine(platform, [shutter(triggerID="sensor.griff", triggerState="0", triggerDrive="100",
+                                    triggerChange="onlyUp", **extra)])
+    platform.positions["cover.test"] = 0
+    eng.shutters[0].auto_up = False
+    platform.states["sensor.griff"] = "open"
+    return eng
+
+
+def test_window_needs_auto_up_switch(platform):
+    eng = _window_shutter(platform)
+    run(eng.trigger_changed("sensor.griff"))
+    assert platform.positions["cover.test"] == 0
+
+
+def test_ignore_trigger_auto_state(platform):
+    eng = _window_shutter(platform, ignoreTriggerAutoState=True)
+    run(eng.trigger_changed("sensor.griff"))
+    assert platform.positions["cover.test"] == 100

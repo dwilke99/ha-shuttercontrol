@@ -152,7 +152,7 @@
       },
       "shutter": {
         "title": "{name}",
-        "description": "Höhen wie in Home Assistant: 0 % = zu, 100 % = offen.",
+        "description": "Höhen wie in Home Assistant: 0 % = zu, 100 % = offen.\n\nSonne gerade: Azimut {azimut}°, Höhe {hoehe}°.",
         "data": {
           "shutterName": "Name",
           "name": "Rollladen",
@@ -176,8 +176,12 @@
               "autoDrive": "Automatikfahrten bei offenem Fenster",
               "driveAfterClose": "Verpasste Fahrt nach dem Schließen nachholen",
               "useOpenWindowLevel": "Nach dem Schließen bei offenem Fenster auf Lüftungshöhe",
+              "ignoreTriggerAutoState": "Beim Öffnen/Schließen des Fensters auch fahren, wenn „Automatisch hoch/runter“ aus ist",
               "trigDelyUp": "Verzögerung beim Öffnen",
               "trigDelyDown": "Verzögerung beim Schließen"
+            },
+            "data_description": {
+              "ignoreTriggerAutoState": "Wie im ioBroker-Adapter: sonst fährt der Rollladen beim Fenster nur, wenn sein Schalter „Automatisch hoch“ bzw. „Automatisch runter“ an ist."
             }
           },
           "sun": {
@@ -185,8 +189,8 @@
             "data": {
               "type": "Art des Sonnenschutzes",
               "heightDownSun": "Höhe im Sonnenschutz",
-              "direction": "Himmelsrichtung des Fensters",
-              "directionRange": "Bereich links und rechts davon",
+              "direction": "Himmelsrichtung des Fensters (Winkel zur Sonne, Azimut)",
+              "directionRange": "Winkelbereich links und rechts davon (±)",
               "tempSensor": "Innentemperatur",
               "tempInside": "Sonnenschutz ab Innentemperatur",
               "hysteresisInside": "Hysterese innen",
@@ -200,6 +204,11 @@
               "KeepSunProtect": "Sonnenschutz bis zum Abend halten",
               "heatProtection": "Hitzeschutz: ganz schließen",
               "tempHeatProtection": "Hitzeschutz ab Außentemperatur"
+            },
+            "data_description": {
+              "type": "Bei allen Arten „… und Richtung“ zählt der Winkel unten: Sonnenschutz nur, solange die Sonne auf das Fenster scheint.",
+              "direction": "Wohin das Fenster zeigt: 0° = Nord, 90° = Ost, 180° = Süd, 270° = West.",
+              "directionRange": "Sonnenschutz, solange der Sonnenstand (Azimut) zwischen Richtung − Bereich und Richtung + Bereich liegt. Beispiel: 180° und 50° = Sonne zwischen 130° und 230°."
             }
           },
           "extras": {
@@ -219,6 +228,9 @@
               "enableAlarmRain": "Alarm Regen",
               "enableAlarmFrost": "Alarm Frost",
               "enableAlarmFire": "Alarm Feuer"
+            },
+            "data_description": {
+              "elevation": "Nur für „Runterfahren mit Sonnenhöhe“: abends schließen, wenn die Sonne unter diesen Winkel sinkt."
             }
           }
         }
