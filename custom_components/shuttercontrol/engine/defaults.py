@@ -155,6 +155,7 @@ SHUTTER_DEFAULTS: dict[str, Any] = {
     "enableAlarmFire": False,
     "lightValueDown": "",
     "lightValueUp": "",
+    "ignoreTriggerAutoState": False,
 }
 
 # Keys of the global configuration that hold an ioBroker object id (an entity id in HA).

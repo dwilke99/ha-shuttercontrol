@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
@@ -163,7 +163,6 @@ class Shutter:
     auto_sun: bool = True
     # end of sun protection after the brightness delay: "" (no timer), "running", "0" (expired)
     sunProtectEndtimerid: str = ""
-    extra: dict[str, Any] = field(default_factory=dict)
 
     @property
     def name(self) -> str:
@@ -934,13 +933,13 @@ class Engine:
         for sh in self.enabled(lambda s: s.c("triggerID") == trigger_id):
             change = sh.c("triggerChange")
             if change in ("onlyUp", "upDown") or (change == "off" and sh.c("driveAfterClose") is True):
-                if sh.extra.get("ignoreTriggerAutoState") is True or sh.auto_up:
+                if truthy(sh.c("ignoreTriggerAutoState")) or sh.auto_up:
                     await self._trigger_open(sh)
             if change in ("onlyDown", "upDown"):
-                if sh.extra.get("ignoreTriggerAutoState") is True or sh.auto_down:
+                if truthy(sh.c("ignoreTriggerAutoState")) or sh.auto_down:
                     await self._trigger_closed(sh)
             if change == "off" and sh.c("driveAfterClose") is True:
-                if sh.extra.get("ignoreTriggerAutoState") is True or sh.auto_down:
+                if truthy(sh.c("ignoreTriggerAutoState")) or sh.auto_down:
                     await self._trigger_closed_after(sh)
             await self.p.sleep(1)
         self.p.notify()

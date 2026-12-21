@@ -154,6 +154,7 @@ SHUTTER_SECTIONS: dict[str, list[Field]] = {
                               ("onlyDown", "Nur runterfahren")]),
         _bool("driveAfterClose"),
         _bool("useOpenWindowLevel"),
+        _bool("ignoreTriggerAutoState"),
         _num("trigDelyUp", 0, 600, "s"),
         _num("trigDelyDown", 0, 600, "s"),
     ],
@@ -285,7 +286,7 @@ def shutter_schema(row: dict[str, Any], is_new: bool) -> vol.Schema:
     schema = build_schema(SHUTTER_MAIN, row, defaults)
     for name, fields in SHUTTER_SECTIONS.items():
         schema[vol.Required(name)] = section(
-            vol.Schema(build_schema(fields, row, defaults)), {"collapsed": True}
+            vol.Schema(build_schema(fields, row, defaults)), {"collapsed": name == "extras"}
         )
     if not is_new:
         schema[vol.Optional("delete", default=False)] = selector.BooleanSelector()

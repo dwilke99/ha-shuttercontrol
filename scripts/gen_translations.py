@@ -69,14 +69,16 @@ SECTIONS = {
         "autoDrive": ("Automatikfahrten bei offenem Fenster", "Automatic drives with open window"),
         "driveAfterClose": ("Verpasste Fahrt nach dem Schließen nachholen", "Catch up a missed drive after closing"),
         "useOpenWindowLevel": ("Nach dem Schließen bei offenem Fenster auf Lüftungshöhe", "Ventilation height when closed with open window"),
+        "ignoreTriggerAutoState": ("Beim Öffnen/Schließen des Fensters auch fahren, wenn „Automatisch hoch/runter“ aus ist",
+                                   "Drive on window changes even when automatic up/down is off"),
         "trigDelyUp": ("Verzögerung beim Öffnen", "Delay on opening"),
         "trigDelyDown": ("Verzögerung beim Schließen", "Delay on closing"),
     }),
     "sun": (("Sonnenschutz", "Sun protection"), {
         "type": ("Art des Sonnenschutzes", "Kind of sun protection"),
         "heightDownSun": ("Höhe im Sonnenschutz", "Height in sun protection"),
-        "direction": ("Himmelsrichtung des Fensters", "Direction of the window"),
-        "directionRange": ("Bereich links und rechts davon", "Range to both sides"),
+        "direction": ("Himmelsrichtung des Fensters (Winkel zur Sonne, Azimut)", "Direction of the window (azimuth)"),
+        "directionRange": ("Winkelbereich links und rechts davon (±)", "Angle range to both sides (±)"),
         "tempSensor": ("Innentemperatur", "Inside temperature"),
         "tempInside": ("Sonnenschutz ab Innentemperatur", "Protect above inside temperature"),
         "hysteresisInside": ("Hysterese innen", "Hysteresis inside"),
@@ -107,6 +109,41 @@ SECTIONS = {
         "enableAlarmFrost": ("Alarm Frost", "Alarm frost"),
         "enableAlarmFire": ("Alarm Feuer", "Alarm fire"),
     }),
+}
+
+SECTION_HELP = {
+    "window": {
+        "ignoreTriggerAutoState": (
+            "Wie im ioBroker-Adapter: sonst fährt der Rollladen beim Fenster nur, wenn sein Schalter "
+            "„Automatisch hoch“ bzw. „Automatisch runter“ an ist.",
+            "As in the ioBroker adapter: otherwise the shutter only drives on window changes when its "
+            "automatic up/down switch is on.",
+        ),
+    },
+    "sun": {
+        "type": (
+            "Bei allen Arten „… und Richtung“ zählt der Winkel unten: Sonnenschutz nur, solange die Sonne "
+            "auf das Fenster scheint.",
+            "For every kind \"... and direction\" the angle below counts: sun protection only while the sun "
+            "shines on the window.",
+        ),
+        "direction": (
+            "Wohin das Fenster zeigt: 0° = Nord, 90° = Ost, 180° = Süd, 270° = West.",
+            "Where the window faces: 0° = north, 90° = east, 180° = south, 270° = west.",
+        ),
+        "directionRange": (
+            "Sonnenschutz, solange der Sonnenstand (Azimut) zwischen Richtung − Bereich und Richtung + "
+            "Bereich liegt. Beispiel: 180° und 50° = Sonne zwischen 130° und 230°.",
+            "Sun protection while the sun azimuth is between direction − range and direction + range. "
+            "Example: 180° and 50° = sun between 130° and 230°.",
+        ),
+    },
+    "extras": {
+        "elevation": (
+            "Nur für „Runterfahren mit Sonnenhöhe“: abends schließen, wenn die Sonne unter diesen Winkel sinkt.",
+            "Only for \"close with sun elevation\": close in the evening when the sun sinks below this angle.",
+        ),
+    },
 }
 
 
@@ -231,12 +268,18 @@ def build(lang: str) -> dict:
     steps["shutter"] = {
         "title": "{name}",
         "description": t((
-            "Höhen wie in Home Assistant: 0 % = zu, 100 % = offen.",
-            "Heights as in Home Assistant: 0 % = closed, 100 % = open.",
+            "Höhen wie in Home Assistant: 0 % = zu, 100 % = offen.\n\n"
+            "Sonne gerade: Azimut {azimut}°, Höhe {hoehe}°.",
+            "Heights as in Home Assistant: 0 % = closed, 100 % = open.\n\n"
+            "Sun now: azimuth {azimut}°, elevation {hoehe}°.",
         )),
         "data": {k: t(v) for k, v in SHUTTER_MAIN.items()},
         "sections": {
-            name: {"name": t(title), "data": {k: t(v) for k, v in fields.items()}}
+            name: {
+                "name": t(title),
+                "data": {k: t(v) for k, v in fields.items()},
+                "data_description": {k: t(v) for k, v in SECTION_HELP.get(name, {}).items()},
+            }
             for name, (title, fields) in SECTIONS.items()
         },
     }
